@@ -77,10 +77,12 @@ made. Never push to `stichting-crow` or open a pull request there.
    ```
    npm run typecheck
    CI=true systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 -- npm test -- --watchAll=false
-   NODE_OPTIONS=--max-old-space-size=2048 systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 -- npm run build
+   GENERATE_SOURCEMAP=false NODE_OPTIONS=--max-old-space-size=1536 systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 -- npm run build
    ```
-   Exit code 137 means the cap killed the job. Retry with less parallelism
-   instead of raising the cap.
+   With source maps on and a 2048 MB heap, the cap killed it within a minute
+   (November 2026). A cap kill can show as exit 143 "Terminated" instead of
+   137; `journalctl --user | grep oom-kill` confirms it. Retry with less
+   parallelism instead of raising the cap.
 5. Push `main` to `origin`. Railway deploys it. Wait until
    `railway deployment list --json` shows the merge commit as `SUCCESS` for
    the web service. Then open the production URL and the pages the merge
