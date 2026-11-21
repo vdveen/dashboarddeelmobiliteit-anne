@@ -49,8 +49,9 @@ Check these in order. Stop at the first one that explains the problem:
    the database before you apply it.
 3. **The source is failing.** Run
    `railway service logs --service voi-vehicle-monitor --lines 100`. Look for
-   `Still failing at ...`. Only the first failed run of an outage crashes and
-   sends an email; later runs exit 0. The source's error decides the next step:
+   `Failed at ...`. Only the second failed run in a row crashes and sends an
+   email; other failed runs exit 0. One `Failed at` line followed by a stored
+   snapshot is a blip that the backfill already repaired. The source's error decides the next step:
    - **HTTP 502, 503 or 500 from `park_events`:** the upstream API is down.
      Nothing to fix here. The backfill fills the gap once it recovers, if it
      recovers within reach. Report it.

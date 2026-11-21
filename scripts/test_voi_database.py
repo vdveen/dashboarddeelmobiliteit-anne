@@ -9,7 +9,7 @@ from unittest import mock
 from scripts import voi_database
 from scripts.collect_voi_vehicles import to_geojson
 from scripts.voi_database import (
-    backfill, connect, initialize, missing_boundaries, outage_ongoing, store_snapshot,
+    backfill, connect, initialize, missing_boundaries, failure_alert_due, store_snapshot,
 )
 from scripts.voi_api import app
 
@@ -152,13 +152,14 @@ class DatabaseTest(unittest.TestCase):
         with connect() as connection:
             self.assertEqual(missing_boundaries(connection, at(50)), [at(20), at(10)])
 
-    def test_only_the_first_failed_run_of_an_outage_crashes(self):
+    def test_only_the_second_failed_run_of_an_outage_crashes(self):
         at = datetime(2026, 10, 11, tzinfo=timezone.utc)
         with connect() as connection:
-            self.assertFalse(outage_ongoing(connection, at))
+            self.assertTrue(failure_alert_due(connection, at))
             store_snapshot(connection, to_geojson(self.payload, at), "test")
-            self.assertFalse(outage_ongoing(connection, at + timedelta(minutes=10)))
-            self.assertTrue(outage_ongoing(connection, at + timedelta(minutes=20)))
+            self.assertFalse(failure_alert_due(connection, at + timedelta(minutes=10)))
+            self.assertTrue(failure_alert_due(connection, at + timedelta(minutes=20)))
+            self.assertFalse(failure_alert_due(connection, at + timedelta(minutes=30)))
 
         def run(minutes):
             now = at + timedelta(minutes=minutes, seconds=7)
@@ -167,9 +168,10 @@ class DatabaseTest(unittest.TestCase):
                                    side_effect=RuntimeError("HTTP Error 403")):
                 voi_database.main()
 
+        run(10)
         with self.assertRaises(RuntimeError):
-            run(10)
-        run(20)
+            run(20)
+        run(30)
 
     def test_readonly_connection_rejects_writes(self):
         import psycopg

@@ -115,11 +115,18 @@ def backfill(source_url, until):
         print(f"Backfilled {stored} of {len(missing)} missing snapshots")
 
 
-def outage_ongoing(connection, captured_at):
-    """Whether the previous run also failed, so its failure was already reported."""
-    previous = captured_at - timedelta(minutes=SNAPSHOT_INTERVAL_MINUTES)
+def failure_alert_due(connection, captured_at):
+    """Whether this failed run should crash, so Railway sends an alert.
+
+    A single failed run heals itself: the next successful run backfills it.
+    In November 2026 park_events stopped answering for a few minutes around
+    03:10 UTC on several nights, and crashing on that sent a needless email.
+    So only the second failed run in a row crashes: one alert per outage that
+    outlasts one run. Later runs exit cleanly.
+    """
+    interval = timedelta(minutes=SNAPSHOT_INTERVAL_MINUTES)
     latest = connection.execute("SELECT max(captured_at) FROM voi_snapshots").fetchone()[0]
-    return latest is not None and latest < previous
+    return latest is None or latest == captured_at - 2 * interval
 
 
 def main():
@@ -130,13 +137,12 @@ def main():
     try:
         geojson = to_geojson(fetch_payload(source_url, captured_at, timeout=30), captured_at)
     except (RuntimeError, ValueError) as error:
-        # Crash on the first failed run, so Railway sends one alert per outage.
-        # Later runs exit cleanly, and the first run after recovery backfills
-        # the gap as far as the source still answers.
+        # The first run after recovery backfills the gap as far as the source
+        # still answers.
         with connect(readonly=True) as connection:
-            if not outage_ongoing(connection, captured_at):
+            if failure_alert_due(connection, captured_at):
                 raise
-        print(f"Still failing at {captured_at.isoformat()}: {error}")
+        print(f"Failed at {captured_at.isoformat()}: {error}")
         return
     inserted = persist_with_retry(geojson, source_url)
     skipped = geojson.get("skipped_count") or 0
