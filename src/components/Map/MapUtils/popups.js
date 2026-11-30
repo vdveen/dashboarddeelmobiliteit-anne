@@ -87,7 +87,10 @@ export const initPopupLogic = (
       const contents = showOverlap
         ? createVehicleOverlapPopup(features, providers, options, showVehicle)
         : createVehiclePopup(properties, providers, options);
-      popup = new maplibregl.Popup().setLngLat(coordinates).setDOMContent(contents).addTo(theMap);
+      popup = new maplibregl.Popup({
+        maxWidth: showOverlap ? '360px' : '306px',
+        className: showOverlap ? 'dd-overlap-popup' : ''
+      }).setLngLat(coordinates).setDOMContent(contents).addTo(theMap);
     }
     const enter = () => { if (theMap.getCanvas().dataset.selectionDrawing !== 'true') theMap.getCanvas().style.cursor = 'pointer'; };
     const leave = () => { if (theMap.getCanvas().dataset.selectionDrawing !== 'true') theMap.getCanvas().style.cursor = ''; };

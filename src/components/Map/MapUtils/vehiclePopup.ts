@@ -69,42 +69,46 @@ export function createVehicleOverlapPopup(features: any[], providers: any[], opt
   const root = popupElement('div');
   root.append(header(features[0].properties || {}, providers, options));
   const body = popupElement('div', 'Map-popup-body');
-  const table = popupElement('table');
-  table.style.width = '100%';
-  table.style.borderCollapse = 'collapse';
+  const table = popupElement('table', 'dd-vehicle-overlap-table');
+  const columns = popupElement('colgroup');
+  columns.append(popupElement('col'), popupElement('col', 'dd-vehicle-since-col'));
   const heading = popupElement('tr');
-  for (const label of ['voertuig-id', 'sinds']) {
-    const cell = popupElement('th', '', label);
-    Object.assign(cell.style, { textAlign: 'left', fontWeight: '600', padding: '0 4px 6px 4px', fontSize: '12px' });
-    heading.append(cell);
-  }
+  for (const label of ['voertuig-id', 'sinds']) heading.append(popupElement('th', '', label));
   const thead = popupElement('thead');
   thead.append(heading);
   const tbody = popupElement('tbody');
   for (const feature of features) {
     const properties = feature.properties || {};
+    const vehicleId = options.canSeeVehicleId ? properties.vehicle_id || '-' : '-';
     const row = popupElement('tr', 'dd-vehicle-overlap-row');
     row.style.cursor = 'pointer';
-    const cell = popupElement('td');
-    cell.style.padding = '4px';
-    const button = popupElement('button', '', options.canSeeVehicleId ? properties.vehicle_id || '-' : '-');
+    // Long vehicle IDs wrap inside their column instead of pushing the table out of the popup
+    const cell = popupElement('td', 'dd-vehicle-id-cell');
+    const button = popupElement('button', 'dd-vehicle-id', vehicleId);
     button.type = 'button';
+    button.title = vehicleId;
     button.setAttribute('aria-label', `Toon voertuig ${options.canSeeVehicleId ? properties.vehicle_id || '' : ''}`);
-    Object.assign(button.style, { display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' });
+    cell.append(button);
+    const sinceCell = popupElement('td', 'dd-vehicle-since-cell');
+    const since = popupElement('div', 'dd-vehicle-since');
     const icon = popupElement('img');
     icon.src = getVehicleTypeIconSrc(properties.form_factor);
     icon.alt = getVehicleTypeIconAlt(properties.form_factor);
-    Object.assign(icon.style, { height: '18px', width: 'auto', marginRight: '6px' });
-    button.append(icon);
-    cell.append(button);
+    Object.assign(icon.style, { height: '18px', width: 'auto' });
+    const dateTime = popupElement('span', 'dd-vehicle-since-datetime');
     const time = moment(properties.in_public_space_since, moment.ISO_8601, true);
-    const since = popupElement('td', '', properties.in_public_space_since && time.isValid() ? time.format('DD/MM HH:mm') : '-');
-    since.style.padding = '4px';
-    row.append(cell, since);
+    if (properties.in_public_space_since && time.isValid()) {
+      dateTime.append(popupElement('span', '', time.format('DD/MM')), popupElement('span', '', time.format('HH:mm')));
+    } else {
+      dateTime.append(popupElement('span', '', '-'));
+    }
+    since.append(icon, dateTime);
+    sinceCell.append(since);
+    row.append(cell, sinceCell);
     row.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); onSelect(feature); });
     tbody.append(row);
   }
-  table.append(thead, tbody);
+  table.append(columns, thead, tbody);
   body.append(table);
   root.append(body);
   return root;
