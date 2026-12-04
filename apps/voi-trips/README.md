@@ -61,7 +61,7 @@ trips. See the README there.
 4. `viz_data.py` writes the encrypted `scripts/voi_trips_data.enc`, with the top relations for both
    groupings. Every trip end lies in a CBS buurt (`enrich.ts`); a buurt's line
    end is the mean location of its trip starts and ends. The buurt outlines in
-   `data.js` are simplified to about 5 m. The period is 1 June to 4 October 2026,
+   `data.js` are simplified to about 5 m. The period is 1 June to 29 November 2026 (26 weeks),
    whole weeks only, so every weekday occurs equally often.
 
 After regenerating, commit and push `scripts/voi_trips_data.enc`; that
